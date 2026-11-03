@@ -35,24 +35,24 @@ topbar_transparency                       : 0.1
 topbar_title_color                        : "#ffffff"
 
 cover_image                               : assets/headerimage.png
-cover_overlay_color                       : "#363b3d"
-cover_overlay_transparency                : 0.8
+cover_overlay_color                       : "#2a2e30"
+cover_overlay_transparency                : 0.72
 
 device_color                              : black
 
-body_background_color                     : "#ffffff"
+body_background_color                     : "#f7f7f5"
 
-link_color                                : "#1d63ea"
+link_color                                : "#1a56db"
 
 app_title_color                           : "#ffffff"
 app_price_color                           : "#ffffff"
 app_description_color                     : "#ffffff"
 
-feature_title_color                       : "#000000"
-feature_text_color                        : "#666666"
+feature_title_color                       : "#111111"
+feature_text_color                        : "#5c5c5c"
 
-feature_icons_foreground_color            : "#1d63ea"
-feature_icons_background_color            : "#e6e6e6"
+feature_icons_foreground_color            : "#1a56db"
+feature_icons_background_color            : "#ececec"
 
 social_icons_foreground_color             : "#666666"
 social_icons_background_color             : "#e6e6e6"
