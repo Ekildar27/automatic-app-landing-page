@@ -114,4 +114,9 @@
 			<a href="{{ site.presskit_download_link }}">Press Kit</a>
 		{% endif %}
 	</div>
+	{% if site.icp_number %}
+	<p class="footerIcp">
+		<a href="{{ site.icp_link | default: 'https://beian.miit.gov.cn/' }}" target="_blank" rel="noopener noreferrer">{{ site.icp_number }}</a>
+	</p>
+	{% endif %}
 </footer>

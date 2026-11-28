@@ -4,14 +4,18 @@ baseurl: ""
 # Local preview with github.io paths: jekyll serve --config _config.yml,_config_dev.yml
 
 # Site Info (portfolio homepage)
-page_title                                : Ekildar Apps
-page_title_zh                             : Ekildar开发小组的app
+page_title                                : 凯提应用
+page_title_zh                             : 凯提应用
 site_description                          : A collection of mobile apps crafted with care.
 site_description_zh                       : 用心打造的移动应用合集。
 ios_app_country                           : us
 
 enable_smart_app_banner                   : false
 auto_load_app_store_screenshots           : true
+
+# ICP filing (shown in site footer)
+icp_number                                : 沪ICP备2026062932号-1
+icp_link                                  : https://beian.miit.gov.cn/
 
 # Information About Yourself
 your_name                                 :

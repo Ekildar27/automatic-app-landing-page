@@ -915,7 +915,7 @@ footer {
 .footerLinks {
 	display: flex;
 	text-align: center;
-	padding-bottom: 70px;
+	padding-bottom: 24px;
 }
 
 .footerLinks a {
@@ -924,6 +924,27 @@ footer {
 
 .footerLinks a:last-child {
 	margin-right: 0px;
+}
+
+.footerIcp {
+	width: 100%;
+	text-align: center;
+	padding-bottom: 48px;
+	font-size: 1.3rem;
+	line-height: 1.5;
+}
+
+.footerIcp a,
+.footerIcp a:link,
+.footerIcp a:visited {
+	color: $footer-text-color;
+	text-decoration: none;
+}
+
+.footerIcp a:hover,
+.footerIcp a:active {
+	color: $accent-color;
+	text-decoration: underline;
 }
 
 
@@ -1903,12 +1924,17 @@ footer {
 .legalFooter {
 	grid-area: f;
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: center;
-	padding-bottom: 48px;
+	padding-bottom: 24px;
 }
 
 .legalFooter .footerLinks {
-	padding-bottom: 0;
+	padding-bottom: 16px;
+}
+
+.legalFooter .footerIcp {
+	padding-bottom: 32px;
 }
 
 @media only screen and (max-width: 768px) {

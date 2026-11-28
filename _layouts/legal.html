@@ -44,6 +44,11 @@
                         <span class="langLabel" data-lang="zh" hidden>更新日志</span>
                     </a>
                 </div>
+                {% if site.icp_number %}
+                <p class="footerIcp">
+                    <a href="{{ site.icp_link | default: 'https://beian.miit.gov.cn/' }}" target="_blank" rel="noopener noreferrer">{{ site.icp_number }}</a>
+                </p>
+                {% endif %}
             </footer>
         </div>
     </div>
