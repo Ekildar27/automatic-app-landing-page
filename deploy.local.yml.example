@@ -1,0 +1,18 @@
+# 复制为 deploy.local.yml（已 gitignore，勿提交）
+# cp deploy.local.yml.example deploy.local.yml
+
+kdns:
+  remote: origin
+  branch: master
+
+biz:
+  # 阿里云：只 SSH 执行 git pull + build，不上传本机目录
+  enabled: true
+  host: 47.117.31.39
+  port: 22
+  user: root
+  # 本机 SSH 私钥（已把公钥装到服务器时可免密）
+  ssh_key: ~/.ssh/id_ed25519
+  repo_path: /opt/ekildar-landing
+  # 与服务器现有配置一致
+  build_cmd: "bundle exec jekyll build --config _config.yml,_config_ekildar_biz.yml -d /var/www/ekildar.biz"

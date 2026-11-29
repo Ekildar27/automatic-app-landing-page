@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{% if is_new %}新建{% else %}编辑{% endif %} App · Ekildar{% endblock %}
+{% block body %}
+<div class="card">
+  <h2 style="margin-top:0;font-size:1.1rem">{% if is_new %}新建 App{% else %}编辑 {{ app.app_name }}{% endif %}</h2>
+  <form method="post">
+    <div class="row">
+      <div>
+        <label for="slug">slug（URL 路径）</label>
+        <input type="text" id="slug" name="slug" required
+               value="{{ app.slug if app else '' }}"
+               {% if not is_new %}readonly{% endif %}
+               placeholder="my-cool-app">
+      </div>
+      <div>
+        <label for="ios_app_id">App Store ID</label>
+        <input type="text" id="ios_app_id" name="ios_app_id" required
+               value="{{ app.ios_app_id if app else '' }}" placeholder="1234567890">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="app_name">显示名称</label>
+        <input type="text" id="app_name" name="app_name" required
+               value="{{ app.app_name if app else '' }}">
+      </div>
+      <div>
+        <label for="device_color">手机框颜色</label>
+        <select id="device_color" name="device_color">
+          {% for c in device_colors %}
+          <option value="{{ c }}" {% if app and app.device_color == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="ios_app_country">商店国家</label>
+        <input type="text" id="ios_app_country" name="ios_app_country"
+               value="{{ app.ios_app_country if app else 'us' }}">
+      </div>
+      <div></div>
+    </div>
+
+    <label for="app_description">简介（英文）</label>
+    <textarea id="app_description" name="app_description" style="min-height:80px">{{ app.app_description if app else '' }}</textarea>
+
+    <label for="app_description_zh">简介（中文）</label>
+    <textarea id="app_description_zh" name="app_description_zh" style="min-height:80px">{{ app.app_description_zh if app else '' }}</textarea>
+
+    <p class="muted">功能点（可留空；图标用 Font Awesome 5 免费名）</p>
+    {% set features = (app.features if app and app.features else []) %}
+    {% for i in range(3) %}
+    {% set f = features[i] if i < features|length else {} %}
+    <div class="feature-block">
+      <div class="row">
+        <div>
+          <label>标题</label>
+          <input type="text" name="feature_title" value="{{ f.title or '' }}">
+        </div>
+        <div>
+          <label>图标</label>
+          <input type="text" name="feature_icon" value="{{ f.fontawesome_icon_name or 'star' }}">
+        </div>
+      </div>
+      <label>描述</label>
+      <input type="text" name="feature_description" value="{{ f.description or '' }}">
+    </div>
+    {% endfor %}
+
+    <div class="actions">
+      <button type="submit">保存</button>
+      <a class="btn secondary" href="{{ url_for('index') }}">返回</a>
+      {% if app %}
+      <a class="btn secondary" href="{{ url_for('legal_edit', slug=app.slug, doc_type='privacy') }}">隐私政策</a>
+      <a class="btn secondary" href="{{ url_for('legal_edit', slug=app.slug, doc_type='terms') }}">使用条款</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if app %}
+  <p class="muted" style="margin-top:1.25rem;margin-bottom:0">
+    上线后链接：<br>
+    kdns：https://ekildar.kdns.fr/apps/{{ app.slug }}/<br>
+    biz：https://ekildar.biz/apps/{{ app.slug }}/
+  </p>
+  {% endif %}
+</div>
+
+{% if app %}
+<div class="card" style="border-color:#f0b4ae">
+  <h2 style="margin-top:0;font-size:1.05rem;color:var(--danger)">删除此 App</h2>
+  <p class="muted">会删掉 <code>_apps/{{ app.slug }}.md</code>、<code>_legal/{{ app.slug }}/</code>、相关 include 与本地截图/视频。推送后两站才会同步消失。</p>
+  <form method="post" action="{{ url_for('app_delete', slug=app.slug) }}"
+        onsubmit="return confirm('确定删除 {{ app.slug }}？此操作不可撤销。');">
+    <label for="confirm">输入 slug <code>{{ app.slug }}</code> 确认</label>
+    <input type="text" id="confirm" name="confirm" placeholder="{{ app.slug }}" required autocomplete="off">
+    <div class="actions">
+      <button type="submit" style="background:var(--danger)">删除 App</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

@@ -2,3 +2,9 @@
 .sass-cache
 _site
 Gemfile.lock
+
+# 本机推送配置（含 SSH / 路径，勿提交）
+deploy.local.yml
+admin/.venv/
+admin/__pycache__/
+admin/**/__pycache__/

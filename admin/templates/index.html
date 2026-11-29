@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}App 列表 · Ekildar{% endblock %}
+{% block body %}
+<div class="card">
+  <p class="muted" style="margin-top:0">
+    本机面板：编辑后到「推送上线」勾选 kdns / biz。
+    {% if not config_exists %}
+      <strong>尚未创建 deploy.local.yml</strong>，请先
+      <code>cp deploy.local.yml.example deploy.local.yml</code> 并改服务器路径。
+    {% endif %}
+  </p>
+</div>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>App</th>
+        <th>ID</th>
+        <th>页面</th>
+        <th>条款</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in apps %}
+      <tr>
+        <td>
+          <strong>{{ a.app_name }}</strong><br>
+          <span class="muted">{{ a.slug }}</span>
+        </td>
+        <td class="muted">{{ a.ios_app_id }}</td>
+        <td class="muted">
+          /apps/{{ a.slug }}/
+        </td>
+        <td>
+          <a href="{{ url_for('legal_edit', slug=a.slug, doc_type='privacy') }}">隐私{% if a.has_privacy_custom %}✓{% endif %}</a>
+          ·
+          <a href="{{ url_for('legal_edit', slug=a.slug, doc_type='terms') }}">条款{% if a.has_terms_custom %}✓{% endif %}</a>
+        </td>
+        <td><a href="{{ url_for('app_edit', slug=a.slug) }}">编辑</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">还没有 App，先新建一个。</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if git_status %}
+<div class="card">
+  <p class="muted" style="margin-top:0">git status</p>
+  <div class="mono">{{ git_status }}</div>
+</div>
+{% endif %}
+{% endblock %}

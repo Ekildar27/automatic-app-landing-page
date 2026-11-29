@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Ekildar 本地管理{% endblock %}</title>
+  <style>
+    :root {
+      --bg: #f4f4f2;
+      --ink: #1a1a1a;
+      --muted: #5c5c5c;
+      --line: #d8d8d4;
+      --card: #ffffff;
+      --accent: #0f766e;
+      --accent-ink: #fff;
+      --danger: #b42318;
+      --ok: #0f6b4c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+    header.top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+    }
+    header.top h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.02em; }
+    nav { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    nav a {
+      color: var(--ink); font-size: 0.9rem; padding: 0.35rem 0.6rem;
+      border: 1px solid var(--line); border-radius: 6px; background: var(--card);
+    }
+    .flash { list-style: none; padding: 0; margin: 0 0 1rem; }
+    .flash li {
+      padding: 0.65rem 0.85rem; border-radius: 6px; margin-bottom: 0.4rem;
+      border: 1px solid var(--line); background: var(--card); white-space: pre-wrap;
+    }
+    .flash .ok { border-color: #9ad4bb; color: var(--ok); }
+    .flash .error { border-color: #f0b4ae; color: var(--danger); }
+    .card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 10px; padding: 1rem 1.1rem; margin-bottom: 1rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 0.55rem 0.35rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem; }
+    input[type=text], input[type=number], select, textarea {
+      width: 100%; padding: 0.5rem 0.6rem; border: 1px solid var(--line);
+      border-radius: 6px; font: inherit; background: #fff; margin-bottom: 0.85rem;
+    }
+    textarea { min-height: 180px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.85rem; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    @media (max-width: 700px) { .row { grid-template-columns: 1fr; } }
+    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    button, .btn {
+      appearance: none; border: none; background: var(--accent); color: var(--accent-ink);
+      padding: 0.55rem 0.95rem; border-radius: 6px; font: inherit; cursor: pointer;
+      display: inline-block;
+    }
+    button.secondary, .btn.secondary { background: #e8e8e4; color: var(--ink); }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .mono {
+      font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem;
+      white-space: pre-wrap; background: #1e1e1c; color: #e8e8e4;
+      padding: 0.85rem; border-radius: 8px; overflow: auto;
+    }
+    .feature-block {
+      border: 1px dashed var(--line); border-radius: 8px; padding: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .checks { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 0.75rem 0 1rem; }
+    .checks label { display: flex; align-items: center; gap: 0.4rem; color: var(--ink); margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <h1>Ekildar Apps 本地管理</h1>
+      <nav>
+        <a href="{{ url_for('index') }}">App 列表</a>
+        <a href="{{ url_for('app_new') }}">新建 App</a>
+        <a href="{{ url_for('deploy') }}">推送上线</a>
+      </nav>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="flash">
+          {% for category, message in messages %}
+            <li class="{{ category }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    {% block body %}{% endblock %}
+  </div>
+</body>
+</html>

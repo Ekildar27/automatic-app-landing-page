@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ legal.doc_type }} · {{ legal.app_name }}{% endblock %}
+{% block body %}
+<div class="card">
+  <h2 style="margin-top:0;font-size:1.1rem">
+    {{ legal.app_name }} —
+    {% if legal.doc_type == 'privacy' %}隐私政策{% else %}使用条款{% endif %}
+  </h2>
+  <p class="muted">
+    直接粘贴 <strong>Markdown</strong>（存进仓库的 <code>_legal/{{ legal.slug }}/{{ legal.doc_type }}.md</code>）。
+    两边都留空再保存 → 恢复占位模板。
+    {% if legal.has_custom %}当前有自定义正文（{{ legal.source }}）。{% else %}当前占位模板。{% endif %}
+  </p>
+  <p class="muted">
+    预览路径：/apps/{{ legal.slug }}/{{ legal.doc_type }}/
+  </p>
+
+  <form method="post">
+    <label for="en">English（Markdown）</label>
+    <textarea id="en" name="en" placeholder="# Privacy Policy&#10;&#10;## 1. Overview&#10;&#10;- item">{{ legal.en }}</textarea>
+
+    <label for="zh">中文（Markdown）</label>
+    <textarea id="zh" name="zh" placeholder="# 隐私政策&#10;&#10;## 1. 概述&#10;&#10;- 条目">{{ legal.zh }}</textarea>
+
+    <div class="actions">
+      <button type="submit">保存</button>
+      <a class="btn secondary" href="{{ url_for('app_edit', slug=legal.slug) }}">返回 App</a>
+      {% if legal.doc_type == 'privacy' %}
+      <a class="btn secondary" href="{{ url_for('legal_edit', slug=legal.slug, doc_type='terms') }}">改使用条款</a>
+      {% else %}
+      <a class="btn secondary" href="{{ url_for('legal_edit', slug=legal.slug, doc_type='privacy') }}">改隐私政策</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}
