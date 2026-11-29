@@ -78,13 +78,30 @@ def deploy_biz() -> str:
         raise RuntimeError("请配置 deploy.local.yml 的 biz.host / repo_path / build_cmd")
 
     _run(["git", "fetch", remote, branch], cwd=ROOT)
-    ref = f"{remote}/{branch}"
-
-    # 打出与 GitHub 一致的源码包
-    tar_bytes = subprocess.check_output(
-        ["git", "archive", "--format=tar", ref],
-        cwd=ROOT,
-    )
+    # 有本地未提交改动时，用工作区打包，避免「面板已保存但线上仍是旧条款」
+    dirty = bool(git_status().strip())
+    if dirty:
+        # 把工作区（含未 commit）打成临时 tree 再 archive
+        _run(["git", "add", "-A"], cwd=ROOT)
+        tree = _run(["git", "write-tree"], cwd=ROOT)
+        tar_bytes = subprocess.check_output(
+            ["git", "archive", "--format=tar", tree],
+            cwd=ROOT,
+        )
+        # 恢复暂存区到推送前状态（不留下误 add）；用 reset 混合模式保留文件
+        subprocess.run(
+            ["git", "reset", "-q"],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+        )
+        ref = f"working-tree:{tree[:8]}"
+    else:
+        ref = f"{remote}/{branch}"
+        tar_bytes = subprocess.check_output(
+            ["git", "archive", "--format=tar", ref],
+            cwd=ROOT,
+        )
 
     remote_script = f"""set -euo pipefail
 tmp=$(mktemp -d)

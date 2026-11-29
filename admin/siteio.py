@@ -1,6 +1,7 @@
 """读写 _apps / _legal（条款正文用 Markdown，保存时转成 HTML 保证表格等正确展示）。"""
 from __future__ import annotations
 
+import base64
 import re
 import shutil
 from pathlib import Path
@@ -174,8 +175,10 @@ def get_legal(slug: str, doc_type: str) -> dict[str, str]:
         body_stripped = body.strip()
         if body_stripped and "legalPanel" in body_stripped:
             en, zh = parse_legal_panels(body_stripped)
-            if MD_START in body_stripped:
+            if "EKILDAR_MD_B64:" in body_stripped:
                 source = "markdown-html"
+            elif MD_START in body_stripped:
+                source = "markdown-html-legacy"
             elif "markdown=" in body_stripped:
                 source = "markdown"
             else:
@@ -206,8 +209,11 @@ def get_legal(slug: str, doc_type: str) -> dict[str, str]:
     }
 
 
+# 旧格式（会被 Markdown 里的 --- 提前截断 HTML 注释，导致原文露出来）
 MD_START = "<!--EKILDAR_MD_START-->"
 MD_END = "<!--EKILDAR_MD_END-->"
+# 新格式：单行 base64 注释，页面上只渲染 HTML
+MD_B64_RE = re.compile(r"<!--EKILDAR_MD_B64:([A-Za-z0-9+/=]+)-->")
 
 
 def save_legal(slug: str, doc_type: str, en: str, zh: str, app_name: str) -> None:
@@ -257,17 +263,23 @@ def _extract_panel_source(html: str, lang: str) -> str:
     # 旧版 markdown="1" 面板：正文即 Markdown
     if 'markdown="1"' in m.group(0) or "markdown='1'" in m.group(0):
         return inner
-    return inner
+    return ""
 
 
 def _extract_stored_markdown(inner: str) -> str | None:
-    if MD_START not in inner or MD_END not in inner:
-        return None
-    start = inner.find(MD_START) + len(MD_START)
-    end = inner.find(MD_END)
-    if end < start:
-        return None
-    return inner[start:end].strip("\n")
+    m = MD_B64_RE.search(inner)
+    if m:
+        try:
+            return base64.b64decode(m.group(1).encode("ascii")).decode("utf-8")
+        except Exception:  # noqa: BLE001
+            return None
+    # 兼容旧双注释格式
+    if MD_START in inner and MD_END in inner:
+        start = inner.find(MD_START) + len(MD_START)
+        end = inner.find(MD_END)
+        if end > start:
+            return inner[start:end].strip("\n")
+    return None
 
 
 def md_to_html(text: str) -> str:
@@ -292,14 +304,13 @@ def md_to_html(text: str) -> str:
 def _panel_html(lang: str, md_text: str, *, hidden: bool = False) -> str:
     hidden_attr = " hidden" if hidden else ""
     raw = md_text or ""
-    # 注释里存原文；内容里避免提前结束注释
-    safe_raw = raw.replace("-->", "→")
     rendered = md_to_html(raw) if raw.strip() else "<p></p>"
-    # 给表格加上 legalTable，沿用现有样式
     rendered = rendered.replace("<table>", '<table class="legalTable">')
+    # base64 单行注释：避免 Markdown 里的 --- 截断 HTML 注释导致「新旧叠在一起」
+    b64 = base64.b64encode(raw.encode("utf-8")).decode("ascii")
     return (
         f'<div class="legalPanel" data-lang="{lang}"{hidden_attr}>\n'
-        f"{MD_START}\n{safe_raw}\n{MD_END}\n"
+        f"<!--EKILDAR_MD_B64:{b64}-->\n"
         f"{rendered}\n"
         f"</div>\n"
     )
@@ -311,6 +322,15 @@ def build_legal_html_body(en_md: str, zh_md: str) -> str:
         + "\n"
         + _panel_html("zh", zh_md or "_空_", hidden=True)
     )
+
+
+def rewrite_legal_file(slug: str, doc_type: str) -> bool:
+    """把已有条款按新格式重写（去掉会露出来的 Markdown 原文）。"""
+    legal = get_legal(slug, doc_type)
+    if not legal.get("has_custom"):
+        return False
+    save_legal(slug, doc_type, legal["en"], legal["zh"], legal["app_name"])
+    return True
 
 
 def _has_custom_legal(slug: str, doc_type: str) -> bool:
