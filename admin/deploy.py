@@ -1,9 +1,11 @@
-"""推送：① GitHub；② 阿里云同步「已在 GitHub 上的 commit」并 build（不传本机脏文件）。"""
+"""推送：① GitHub；② 阿里云同步 GitHub 上的 commit 并 build（服务器无需 .git）。"""
 from __future__ import annotations
 
+import io
 import os
-import shutil
 import subprocess
+import tarfile
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -55,7 +57,10 @@ def deploy_kdns(message: str) -> str:
 
 
 def deploy_biz() -> str:
-    """用 GitHub 上已有的 commit 更新服务器源码并 build（不是把本机未提交目录拷上去）。"""
+    """
+    不再在服务器上 git pull（该目录本来就没有 .git）。
+    流程：fetch GitHub 跟踪分支 → 打 tar → SSH 解压到 repo_path → jekyll build。
+    """
     cfg = load_config()
     kdns = cfg.get("kdns") or {}
     biz = cfg.get("biz") or {}
@@ -66,87 +71,123 @@ def deploy_biz() -> str:
     branch = kdns.get("branch", "master")
     host = biz.get("host")
     user = biz.get("user", "root")
-    port = str(biz.get("port", 22))
+    port = int(biz.get("port", 22))
     repo_path = biz.get("repo_path")
     build_cmd = biz.get("build_cmd")
     if not host or not repo_path or not build_cmd:
         raise RuntimeError("请配置 deploy.local.yml 的 biz.host / repo_path / build_cmd")
 
-    # 对齐远程跟踪分支（与 GitHub 一致）
     _run(["git", "fetch", remote, branch], cwd=ROOT)
     ref = f"{remote}/{branch}"
 
-    remote_script = (
-        f"set -euo pipefail; "
-        f"tmp=$(mktemp -d); "
-        f"tar xf - -C \"$tmp\"; "
-        f"mkdir -p {repo_path}; "
-        f"rsync -a --delete "
-        f"--exclude '.bundle/' --exclude '.jekyll-cache/' --exclude '_site/' "
-        f"\"$tmp\"/ {repo_path}/; "
-        f"rm -rf \"$tmp\"; "
-        f"cd {repo_path}; "
-        f"{build_cmd}"
-    )
-
-    archive = subprocess.Popen(
+    # 打出与 GitHub 一致的源码包
+    tar_bytes = subprocess.check_output(
         ["git", "archive", "--format=tar", ref],
         cwd=ROOT,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
     )
-    ssh_cmd = _ssh_base(user, host, port, biz) + [remote_script]
-    result = subprocess.run(
-        ssh_cmd,
-        cwd=ROOT,
-        stdin=archive.stdout,
-        capture_output=True,
-        text=True,
+
+    remote_script = f"""set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+tar xf - -C "$tmp"
+mkdir -p {repo_path}
+rsync -a --delete \\
+  --exclude '.bundle/' --exclude 'vendor/' --exclude '.jekyll-cache/' --exclude '_site/' \\
+  "$tmp"/ {repo_path}/
+cd {repo_path}
+# 若 gem 缺失则安装（一般只首次或 vendor 被清掉时）
+bundle check >/dev/null 2>&1 || bundle install --path vendor/bundle
+{build_cmd}
+"""
+
+    out = _ssh_exec(
+        host=host,
+        port=port,
+        user=user,
+        password=str(biz.get("ssh_password") or os.environ.get("EKILDAR_SSH_PASSWORD") or ""),
+        key_path=biz.get("ssh_key") or "",
+        command=remote_script,
+        stdin_bytes=tar_bytes,
         timeout=300,
     )
-    if archive.stdout:
-        archive.stdout.close()
-    arch_err = archive.wait()
-    if arch_err != 0:
-        err = (archive.stderr.read() if archive.stderr else b"").decode()
-        raise RuntimeError(f"git archive 失败: {err}")
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"服务器同步/构建失败 ({result.returncode})\n"
-            f"{(result.stdout or '') + (result.stderr or '')}".strip()
-        )
 
-    out = ((result.stdout or "") + (result.stderr or "")).strip()
     return (
-        f"已用 {ref}（与 GitHub 同内容）更新 {user}@{host}:{repo_path}\n"
-        f"并完成 build → https://ekildar.biz\n"
+        f"已用 {ref} 更新 {user}@{host}:{repo_path}（未使用服务器 git pull）\n"
+        f"build 完成 → https://ekildar.biz\n"
         f"{out}"
     ).strip()
 
 
-def _ssh_base(user: str, host: str, port: str, cfg: dict[str, Any]) -> list[str]:
-    ssh_key = cfg.get("ssh_key") or ""
-    ssh_key = os.path.expanduser(ssh_key) if ssh_key else ""
-    password = cfg.get("ssh_password") or os.environ.get("EKILDAR_SSH_PASSWORD") or ""
+def _ssh_exec(
+    *,
+    host: str,
+    port: int,
+    user: str,
+    password: str,
+    key_path: str,
+    command: str,
+    stdin_bytes: bytes | None = None,
+    timeout: int = 300,
+) -> str:
+    try:
+        import paramiko
+    except ImportError as exc:
+        raise RuntimeError(
+            "缺少 paramiko。请执行: pip install paramiko\n"
+            "然后重启 python admin/run.py"
+        ) from exc
 
-    base = [
-        "ssh",
-        "-p",
-        port,
-        "-o",
-        "StrictHostKeyChecking=accept-new",
-    ]
-    if ssh_key and Path(ssh_key).exists():
-        return [*base, "-i", ssh_key, "-o", "BatchMode=yes", f"{user}@{host}"]
-    if password and shutil.which("sshpass"):
-        return [
-            "sshpass",
-            "-p",
-            password,
-            *base,
-            f"{user}@{host}",
-        ]
-    return [*base, "-o", "BatchMode=yes", f"{user}@{host}"]
+    client = paramiko.SSHClient()
+    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+
+    connect_kwargs: dict[str, Any] = {
+        "hostname": host,
+        "port": port,
+        "username": user,
+        "timeout": 30,
+        "allow_agent": True,
+        "look_for_keys": True,
+    }
+    key_path = os.path.expanduser(key_path) if key_path else ""
+    if password:
+        connect_kwargs["password"] = password
+    if key_path and Path(key_path).exists():
+        connect_kwargs["key_filename"] = key_path
+
+    try:
+        client.connect(**connect_kwargs)
+    except Exception as exc:  # noqa: BLE001
+        # 密钥失败时纯密码再试一次
+        if password:
+            connect_kwargs.pop("key_filename", None)
+            connect_kwargs["look_for_keys"] = False
+            connect_kwargs["allow_agent"] = False
+            try:
+                client.connect(**connect_kwargs)
+            except Exception as exc2:  # noqa: BLE001
+                raise RuntimeError(f"SSH 连接失败: {exc2}") from exc2
+        else:
+            raise RuntimeError(f"SSH 连接失败: {exc}") from exc
+
+    try:
+        stdin, stdout, stderr = client.exec_command(command, timeout=timeout)
+        chan = stdin.channel
+        if stdin_bytes is not None:
+            # 分块写入，避免大包卡住
+            view = memoryview(stdin_bytes)
+            chunk = 32 * 1024
+            for i in range(0, len(view), chunk):
+                chan.sendall(view[i : i + chunk])
+        chan.shutdown_write()
+        out = stdout.read().decode("utf-8", errors="replace")
+        err = stderr.read().decode("utf-8", errors="replace")
+        code = chan.recv_exit_status()
+        combined = (out + err).strip()
+        if code != 0:
+            raise RuntimeError(f"远程命令失败 ({code})\n{combined}")
+        return combined
+    finally:
+        client.close()
 
 
 def _run(
@@ -155,10 +196,6 @@ def _run(
     cwd: Path,
     timeout: int = 120,
 ) -> str:
-    safe = [
-        "***" if (i > 0 and cmd[i - 1] == "-p" and cmd[0] == "sshpass") else c
-        for i, c in enumerate(cmd)
-    ]
     result = subprocess.run(
         cmd,
         cwd=cwd,
@@ -169,6 +206,6 @@ def _run(
     combined = (result.stdout or "") + (result.stderr or "")
     if result.returncode != 0:
         raise RuntimeError(
-            f"命令失败 ({result.returncode}): {' '.join(safe)}\n{combined.strip()}"
+            f"命令失败 ({result.returncode}): {' '.join(cmd)}\n{combined.strip()}"
         )
     return combined.strip()
