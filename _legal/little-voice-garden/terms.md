@@ -9,82 +9,120 @@ doc_type: terms
 
 <div class="legalPanel" data-lang="en" markdown="1">
 
-# Terms of Use · Little Voice Garden
+Terms of Use · Little Voice Garden
 
-**Effective date:** November 29, 2026  
-**Product:** Little Voice Garden (iOS)  
-**Operator:** Ekildar Office  
-**Contact:** `643573697@qq.com`
+Effective date: November 29, 2026
+Product: Little Voice Garden (iOS)
+Operator: Ekildar Office
+Contact: 643573697@qq.com
 
 By downloading or using Little Voice Garden, you agree to these Terms. If you do not agree, do not use the app.
 
-> **Note:** Product terms, not formal legal advice.
 
----
 
-## 1. The app
+Note: Product terms, not formal legal advice.
 
-Little Voice Garden helps parents and family members record, organize, and keep early childhood voice keepsakes on language cards. It is **not** a speech-therapy, scoring, ranking, or medical diagnostic service.
 
----
 
-## 2. License
+1. The app
+
+Little Voice Garden helps parents and family members record, organize, and keep early childhood voice keepsakes on language cards. It is not a speech-therapy, scoring, ranking, or medical diagnostic service.
+
+
+
+2. License
 
 We grant you a personal, non-exclusive, non-transferable license to use the app on Apple devices you own or control, subject to these Terms and the Apple Media Services / App Store terms.
 
----
 
-## 3. Your content
+
+
+
+3. Your content
 
 You retain ownership of recordings, photos, notes, and other content you create. You are responsible for that content and for having the right to record and store it (including voices of children in your care and anyone else you record).
 
 Do not use the app to create or share unlawful content.
 
----
 
-## 4. Privacy
 
-Our [Privacy Policy](https://ekildar.kdns.fr/apps/tiny-words/privacy/) explains where data lives (on device by default; optional iCloud Backup to your private CloudKit database).
 
----
 
-## 5. Purchases (Pro)
+4. Privacy
 
-Optional paid features (such as **iCloud Backup**) may be offered as **Little Voice Garden Pro** via Apple In-App Purchase. Billing, refunds, and restore are handled by Apple under Apple’s terms. Core recording, language cards, ZIP export, and multiple child profiles remain available without Pro, as described in the app.
+Our Privacy Policy explains where data lives (on device by default; optional iCloud Backup to your private CloudKit database).
 
----
 
-## 6. Acceptable use
 
-- Do not reverse engineer, abuse, or disrupt the app or related services.  
-- Do not attempt to access another person’s device data or Apple ID.  
-- Do not misrepresent the app as a clinical or educational assessment tool.
 
----
 
-## 7. Disclaimer
+5. Purchases (Pro)
+
+Optional paid features (such as iCloud Backup) may be offered as Little Voice Garden Pro via Apple In-App Purchase. Billing, refunds, and restore are handled by Apple under Apple’s terms. Core recording, language cards, ZIP export, and multiple child profiles remain available without Pro, as described in the app.
+
+
+
+
+
+6. Acceptable use
+
+
+
+
+
+Do not reverse engineer, abuse, or disrupt the app or related services.  
+
+
+
+Do not attempt to access another person’s device data or Apple ID.  
+
+
+
+Do not misrepresent the app as a clinical or educational assessment tool.
+
+
+
+
+
+7. Disclaimer
 
 The app is provided “as is.” To the fullest extent permitted by law, we disclaim warranties of merchantability, fitness for a particular purpose, and non-infringement. We do not guarantee uninterrupted or error-free operation, or that exported / backed-up files will meet every archival need—please keep your own copies of irreplaceable recordings.
 
----
 
-## 8. Limitation of liability
+
+
+
+8. Limitation of liability
 
 To the fullest extent permitted by law, Ekildar Office is not liable for indirect, incidental, special, consequential, or punitive damages, or for loss of data, arising from your use of the app. Some jurisdictions do not allow certain limitations; in those cases, our liability is limited to the maximum extent permitted.
 
----
 
-## 9. Changes
+
+
+
+9. Changes
 
 We may update these Terms. Continued use after the effective date of changes means you accept the updated Terms, except where law requires otherwise.
 
----
 
-## 10. Contact
 
-- Email: [643573697@qq.com](mailto:643573697@qq.com)  
-- Terms URL: https://ekildar.kdns.fr/apps/tiny-words/terms/  
-- Support: https://ekildar.kdns.fr/apps/tiny-words/support/  
+
+
+10. Contact
+
+
+
+
+
+Email: 643573697@qq.com  
+
+
+
+Terms URL: https://ekildar.kdns.fr/apps/tiny-words/terms/  
+
+
+
+Support: https://ekildar.kdns.fr/apps/tiny-words/support/
 
 © Ekildar Office
 
