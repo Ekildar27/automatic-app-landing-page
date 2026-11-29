@@ -7,9 +7,9 @@
     {% if legal.doc_type == 'privacy' %}隐私政策{% else %}使用条款{% endif %}
   </h2>
   <p class="muted">
-    直接粘贴 <strong>Markdown</strong>（存进仓库的 <code>_legal/{{ legal.slug }}/{{ legal.doc_type }}.md</code>）。
-    两边都留空再保存 → 恢复占位模板。
-    {% if legal.has_custom %}当前有自定义正文（{{ legal.source }}）。{% else %}当前占位模板。{% endif %}
+    直接粘贴 <strong>Markdown</strong>（支持 <code>**加粗**</code>、<code>&gt; 引用</code>、列表、表格 <code>| ... |</code>）。
+    保存时会转成 HTML，线上展示不会乱。两边都留空再保存 → 恢复占位模板。
+    {% if legal.has_custom %}当前有自定义正文。{% else %}当前占位模板。{% endif %}
   </p>
   <p class="muted">
     预览路径：/apps/{{ legal.slug }}/{{ legal.doc_type }}/
@@ -17,10 +17,10 @@
 
   <form method="post">
     <label for="en">English（Markdown）</label>
-    <textarea id="en" name="en" placeholder="# Privacy Policy&#10;&#10;## 1. Overview&#10;&#10;- item">{{ legal.en }}</textarea>
+    <textarea id="en" name="en" placeholder="**Effective date:** Nov 29, 2026&#10;&#10;## 1. Overview&#10;&#10;| Item | Detail |&#10;| --- | --- |&#10;| A | B |">{{ legal.en }}</textarea>
 
     <label for="zh">中文（Markdown）</label>
-    <textarea id="zh" name="zh" placeholder="# 隐私政策&#10;&#10;## 1. 概述&#10;&#10;- 条目">{{ legal.zh }}</textarea>
+    <textarea id="zh" name="zh" placeholder="**生效日期：** 2026 年 11 月 29 日&#10;&#10;> **说明：** 本文为产品隐私说明。&#10;&#10;## 1. 概述&#10;&#10;| 项目 | 说明 |&#10;| --- | --- |&#10;| A | B |">{{ legal.zh }}</textarea>
 
     <div class="actions">
       <button type="submit">保存</button>

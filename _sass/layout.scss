@@ -1878,7 +1878,8 @@ footer {
 	margin-bottom: 14px;
 }
 
-.legalPanel ul {
+.legalPanel ul,
+.legalPanel ol {
 	padding-left: 1.4em;
 	margin-bottom: 14px;
 }
@@ -1887,6 +1888,42 @@ footer {
 	margin-bottom: 8px;
 }
 
+.legalPanel strong {
+	color: $feature-title-color;
+	font-weight: 600;
+}
+
+.legalPanel blockquote {
+	margin: 16px 0 20px;
+	padding: 12px 16px;
+	border-left: 4px solid rgba(0, 0, 0, 0.18);
+	background: rgba(0, 0, 0, 0.03);
+	color: $feature-text-color;
+}
+
+.legalPanel blockquote p {
+	margin-bottom: 8px;
+}
+
+.legalPanel blockquote p:last-child {
+	margin-bottom: 0;
+}
+
+.legalPanel code {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 0.92em;
+	padding: 0.1em 0.35em;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.06);
+}
+
+.legalPanel hr {
+	border: 0;
+	border-top: 1px solid rgba(0, 0, 0, 0.1);
+	margin: 24px 0;
+}
+
+.legalPanel table,
 .legalTable {
 	width: 100%;
 	border-collapse: collapse;
@@ -1897,6 +1934,8 @@ footer {
 	-webkit-overflow-scrolling: touch;
 }
 
+.legalPanel table th,
+.legalPanel table td,
 .legalTable th,
 .legalTable td {
 	border: 1px solid rgba(0, 0, 0, 0.12);
@@ -1907,6 +1946,7 @@ footer {
 	line-height: 1.5;
 }
 
+.legalPanel table th,
 .legalTable th {
 	background: rgba(0, 0, 0, 0.04);
 	color: $feature-title-color;

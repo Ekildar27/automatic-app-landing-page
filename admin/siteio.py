@@ -1,4 +1,4 @@
-"""读写 _apps / _legal（条款正文用 Markdown）。"""
+"""读写 _apps / _legal（条款正文用 Markdown，保存时转成 HTML 保证表格等正确展示）。"""
 from __future__ import annotations
 
 import re
@@ -7,6 +7,11 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+try:
+    import markdown as md_lib
+except ImportError:  # pragma: no cover
+    md_lib = None
 
 ROOT = Path(__file__).resolve().parent.parent
 APPS_DIR = ROOT / "_apps"
@@ -167,9 +172,14 @@ def get_legal(slug: str, doc_type: str) -> dict[str, str]:
     if legal_md.exists():
         _, body = read_front_matter(legal_md)
         body_stripped = body.strip()
-        if body_stripped and "legalPanel" in body_stripped and "markdown=" in body_stripped:
+        if body_stripped and "legalPanel" in body_stripped:
             en, zh = parse_legal_panels(body_stripped)
-            source = "markdown"
+            if MD_START in body_stripped:
+                source = "markdown-html"
+            elif "markdown=" in body_stripped:
+                source = "markdown"
+            else:
+                source = "html"
         elif body_stripped and INCLUDE_RE.search(body_stripped):
             m = INCLUDE_RE.search(body_stripped)
             assert m
@@ -177,9 +187,6 @@ def get_legal(slug: str, doc_type: str) -> dict[str, str]:
             if inc.exists():
                 en, zh = parse_legal_panels(inc.read_text(encoding="utf-8"))
                 source = "include"
-        elif body_stripped and "legalPanel" in body_stripped:
-            en, zh = parse_legal_panels(body_stripped)
-            source = "html"
         elif include_path.exists():
             en, zh = parse_legal_panels(include_path.read_text(encoding="utf-8"))
             source = "include"
@@ -199,8 +206,12 @@ def get_legal(slug: str, doc_type: str) -> dict[str, str]:
     }
 
 
+MD_START = "<!--EKILDAR_MD_START-->"
+MD_END = "<!--EKILDAR_MD_END-->"
+
+
 def save_legal(slug: str, doc_type: str, en: str, zh: str, app_name: str) -> None:
-    """把中英 Markdown 写入 _legal/<slug>/<doc>.md（Jekyll markdown=\"1\"）。"""
+    """粘贴 Markdown → 转 HTML 写入法律页（表格/引用/加粗可靠展示）。"""
     if doc_type not in ("privacy", "terms"):
         raise ValueError("doc_type 必须是 privacy 或 terms")
     ensure_legal_stubs(slug, app_name)
@@ -220,18 +231,18 @@ def save_legal(slug: str, doc_type: str, en: str, zh: str, app_name: str) -> Non
         write_front_matter(legal_md, data, "")
         return
 
-    body = build_legal_markdown_body(en, zh)
+    body = build_legal_html_body(en, zh)
     write_front_matter(legal_md, data, body)
-    # 新流程不再用独立 HTML include
     if include_path.exists():
         include_path.unlink()
 
 
 def parse_legal_panels(html: str) -> tuple[str, str]:
-    return _extract_panel(html, "en"), _extract_panel(html, "zh")
+    return _extract_panel_source(html, "en"), _extract_panel_source(html, "zh")
 
 
-def _extract_panel(html: str, lang: str) -> str:
+def _extract_panel_source(html: str, lang: str) -> str:
+    """优先取出保存的 Markdown 原文，便于再次编辑。"""
     pattern = re.compile(
         rf'<div\s+class="legalPanel"\s+data-lang="{lang}"[^>]*>(.*?)</div>\s*(?=<div\s+class="legalPanel"|$)',
         re.DOTALL | re.IGNORECASE,
@@ -239,19 +250,66 @@ def _extract_panel(html: str, lang: str) -> str:
     m = pattern.search(html)
     if not m:
         return ""
-    return m.group(1).strip()
+    inner = m.group(1).strip()
+    md = _extract_stored_markdown(inner)
+    if md is not None:
+        return md
+    # 旧版 markdown="1" 面板：正文即 Markdown
+    if 'markdown="1"' in m.group(0) or "markdown='1'" in m.group(0):
+        return inner
+    return inner
 
 
-def build_legal_markdown_body(en_md: str, zh_md: str) -> str:
-    en_block = en_md or "_Empty._"
-    zh_block = zh_md or "_空_"
+def _extract_stored_markdown(inner: str) -> str | None:
+    if MD_START not in inner or MD_END not in inner:
+        return None
+    start = inner.find(MD_START) + len(MD_START)
+    end = inner.find(MD_END)
+    if end < start:
+        return None
+    return inner[start:end].strip("\n")
+
+
+def md_to_html(text: str) -> str:
+    if not text.strip():
+        return ""
+    if md_lib is None:
+        raise RuntimeError("缺少 markdown 库，请 pip install markdown")
+    # tables / nl2br / fenced_code：粘贴常见 Markdown（含表格、换行）都能正确出 HTML
+    return md_lib.markdown(
+        text,
+        extensions=[
+            "tables",
+            "fenced_code",
+            "sane_lists",
+            "smarty",
+            "nl2br",
+        ],
+        output_format="html5",
+    )
+
+
+def _panel_html(lang: str, md_text: str, *, hidden: bool = False) -> str:
+    hidden_attr = " hidden" if hidden else ""
+    raw = md_text or ""
+    # 注释里存原文；内容里避免提前结束注释
+    safe_raw = raw.replace("-->", "→")
+    rendered = md_to_html(raw) if raw.strip() else "<p></p>"
+    # 给表格加上 legalTable，沿用现有样式
+    rendered = rendered.replace("<table>", '<table class="legalTable">')
     return (
-        '<div class="legalPanel" data-lang="en" markdown="1">\n\n'
-        f"{en_block}\n\n"
-        "</div>\n\n"
-        '<div class="legalPanel" data-lang="zh" hidden markdown="1">\n\n'
-        f"{zh_block}\n\n"
-        "</div>\n"
+        f'<div class="legalPanel" data-lang="{lang}"{hidden_attr}>\n'
+        f"{MD_START}\n{safe_raw}\n{MD_END}\n"
+        f"{rendered}\n"
+        f"</div>\n"
+    )
+
+
+def build_legal_html_body(en_md: str, zh_md: str) -> str:
+    return (
+        _panel_html("en", en_md or "_Empty._")
+        + "\n"
+        + _panel_html("zh", zh_md or "_空_", hidden=True)
     )
 
 
